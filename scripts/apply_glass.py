@@ -68,7 +68,13 @@ def main(src_dir, app_dir=None, dry_run=True, targets=None, mode="apply"):
     merged=json.load(open(os.path.join(src_dir,"glass-merged4.json"),encoding="utf-8"))
     wb=os.path.join(app_dir,"out","vs","workbench")
     if mode=="restore":
-        for fn in ["workbench.desktop.main.js","workbench.glass.main.js"]:
+        _want=os.environ.get("GZ_TARGETS","")
+        _names=["workbench.desktop.main.js","workbench.glass.main.js"]
+        if _want:
+            _names=[]
+            if "desktop" in _want: _names.append("workbench.desktop.main.js")
+            if "glass" in _want: _names.append("workbench.glass.main.js")
+        for fn in _names:
             p=os.path.join(wb,fn); bak=p+".orig-grokzh"
             if os.path.exists(bak):
                 shutil.copy2(bak,p); print(f"RESTORED {fn}")

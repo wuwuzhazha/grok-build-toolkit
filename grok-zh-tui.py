@@ -3,11 +3,19 @@
 Menu (8 items). Behaviour descriptions stay in code only (not shown in menu).
 Loop does not exit until user explicitly chooses quit.
 """
-import os,sys,subprocess,shutil,json,time,re
+import os,sys,subprocess,shutil,json,time,re,importlib.util
 
 HERE=os.path.dirname(os.path.abspath(__file__))
-ROOT=HERE
-SRC=os.path.join(ROOT,"src")
+FROZEN=getattr(sys,"frozen",False)
+BASE_DIR=os.path.dirname(sys.executable) if FROZEN else HERE
+ROOT=BASE_DIR
+def _resolve_src():
+    if FROZEN:
+        bundled=os.path.join(getattr(sys,"_MEIPASS",BASE_DIR),"src")
+        if os.path.isdir(bundled): return bundled
+        return os.path.join(BASE_DIR,"src")
+    return os.path.join(HERE,"src")
+SRC=_resolve_src()
 APP=os.environ.get("GROK_BUILD_APP", r"D:\Grok Build\resources\app")
 USER_DATA=os.environ.get("CURSOR_USER_DATA", os.path.expandvars(r"%APPDATA%\Cursor"))
 SETTINGS=os.path.join(USER_DATA,"User","settings.json")
@@ -24,10 +32,28 @@ def pause():
     try: input("\n按回车返回主菜单...")
     except (EOFError,KeyboardInterrupt): pass
 
-def run_script(name, *extra):
-    args=[sys.executable,os.path.join(ROOT,"scripts",name),SRC]+list(extra)
-    print("+"," ".join(args))
-    return subprocess.call(args)
+def _load_script(name):
+    # frozen: scripts are bundled as data files under _MEIPASS; source: ROOT/scripts
+    candidates=[]
+    try: candidates.append(os.path.join(sys._MEIPASS,"scripts",name))
+    except Exception: pass
+    candidates.append(os.path.join(ROOT,"scripts",name))
+    candidates.append(os.path.join(ROOT,"scripts",name))
+    path=next((c for c in candidates if os.path.exists(c)),candidates[-1])
+    spec=importlib.util.spec_from_file_location("_grokzh_"+name.replace(".py",""),path)
+    mod=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+def run_pack(mode="apply"):
+    mod=_load_script("apply_pack.py")
+    return mod.main(SRC, mode=mode, dry_run=(mode!="apply"))
+
+def run_glass(mode="apply", targets=None):
+    mod=_load_script("apply_glass.py")
+    if mode=="restore":
+        return mod.main(SRC, dry_run=False, targets=targets, mode="restore")
+    return mod.main(SRC, dry_run=False, targets=targets, mode="apply")
 
 def close_cursor():
     ps=subprocess.run(["tasklist","/FI","IMAGENAME eq Cursor.exe"],capture_output=True,text=True)
@@ -38,23 +64,12 @@ def close_cursor():
         subprocess.call(["taskkill","/IM","Cursor.exe","/F"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         time.sleep(2)
 
-def restart_cursor():
-    exe=os.path.join(os.path.dirname(os.path.dirname(APP)),"Cursor.exe")
-    if os.path.exists(exe):
-        subprocess.Popen([exe],creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-        print("Cursor 已重新启动")
-    else:
-        print("未找到 Cursor.exe:",exe)
-
 def current_state():
     s={}
-    s={}
-    # main.js mode detection
     try: t=open(MAIN_JS,encoding="utf-8").read()
     except Exception: t=""
     s["glass_mode"]="killed" if KILL_MARKER in t else ("original" if KILL_ORIG in t else "unknown")
     s["open_shortcut"]="off" if OPEN_OFF in t else ("on" if OPEN_FULL in t else "unknown")
-    # lang pack merged?
     ext_root=os.path.join(os.path.expanduser("~"),".cursor","extensions")
     merged="none"
     try:
@@ -66,17 +81,14 @@ def current_state():
                 merged="merged" if "\\u667a\\u80fd\\u4f53" in txt or "智能体" in txt else "original"
     except Exception: pass
     s["langpack"]=merged
-    # glass patched?
     patched="unknown"
     try:
         txt=open(os.path.join(WB,"workbench.desktop.main.js"),encoding="utf-8").read()
         patched="patched" if "\\u667a\\u80fd\\u4f53" in txt or "智能体" in txt else "original"
     except Exception: pass
     s["glass"]=patched
-    try:
-        st=json.load(open(SETTINGS,encoding="utf-8"))
-    except Exception:
-        st={}
+    try: st=json.load(open(SETTINGS,encoding="utf-8"))
+    except Exception: st={}
     s["button"]=st.get("workbench.agentsWindowButton.enabled","<unset>")
     return s
 
@@ -91,31 +103,30 @@ def show_status():
     print(" 安装目录:",APP)
     pause()
 
-# ---- 1: 汉化 IDE Window (install pack + settings/ide UI script) ----
+# ---- 1: install/use our language pack + run IDE localization script ----
 def f1():
     close_cursor()
     print("\n>>> 汉化 IDE Window")
-    rc1=run_script("apply_pack.py","--apply")
+    rc1=run_pack("apply")
     if rc1!=0: print("语言包步骤失败 rc=",rc1)
-    rc2=run_script("apply_glass.py","--apply","--targets=desktop,glass")
+    rc2=run_glass("apply", targets=["desktop","glass"])
     if rc2!=0: print("IDE 界面步骤失败 rc=",rc2)
-    if rc1==0 and rc2==0: print("完成。请重启 Cursor 生效（如已运行请选 9 重启或再次启动）。")
+    if rc1==0 and rc2==0: print("完成。请重启 Cursor 生效。")
     pause()
 
-# ---- 2: 取消 IDE Window 汉化 ----
+# ---- 2: remove pack merge + undo IDE script ----
 def f2():
     close_cursor()
     print("\n>>> 取消 IDE Window 汉化")
-    run_script("apply_pack.py","--restore")
-    run_script("apply_glass.py","--restore")
+    run_pack("restore")
+    run_glass("restore")
     print("已恢复语言包与 IDE 界面原版")
     pause()
 
-# ---- 3: 汉化 Agent Window (不经 molten) ----
+# ---- 3: localize Agent Window without molten zh bundle ----
 def f3():
     close_cursor()
     print("\n>>> 汉化 Agent Window")
-    # ensure molten disabled so agent uses built-in loop (BYOK), then patch glass UI strings
     t=open(MAIN_JS,encoding="utf-8").read()
     bak=MAIN_JS+".orig-grokzh"
     changed=False
@@ -123,19 +134,19 @@ def f3():
         if not os.path.exists(bak): shutil.copy2(MAIN_JS,bak)
         open(MAIN_JS,"w",encoding="utf-8").write(t.replace(KILL_ORIG,KILL_MARKER,1))
         changed=True
-    rc=run_script("apply_glass.py","--apply","--targets=glass,desktop")
+    rc=run_glass("apply", targets=["glass","desktop"])
     print("Agent Window 汉化完成" if rc==0 else "失败 rc="+str(rc), "(molten 已禁用)" if changed else "")
     pause()
 
-# ---- 4: 取消 Agent Window 汉化 ----
+# ---- 4: undo Agent Window localization ----
 def f4():
     close_cursor()
     print("\n>>> 取消 Agent Window 汉化")
-    run_script("apply_glass.py","--restore")
+    run_glass("restore")
     print("已恢复原版界面字符串")
     pause()
 
-# ---- 5: 关闭 Agent Window 功能 ----
+# ---- 5: disable Agent Window feature ----
 def f5():
     close_cursor()
     print("\n>>> 关闭 Agent Window 功能")
@@ -152,16 +163,14 @@ def f5():
         print("已关闭：molten 不再启动，内置 Agents Window 不再自动打开")
     else:
         print("Agent Window 功能已处于关闭状态")
-    # hide titlebar button as well
-    try:
-        d=json.load(open(SETTINGS,encoding="utf-8"))
+    try: d=json.load(open(SETTINGS,encoding="utf-8"))
     except Exception: d={}
     d["workbench.agentsWindowButton.enabled"]=False
     json.dump(d,open(SETTINGS,"w",encoding="utf-8"),ensure_ascii=False,indent=2)
     print("标题栏按钮已隐藏（workbench.agentsWindowButton.enabled=false）")
     pause()
 
-# ---- 6: 恢复 Agent Window 功能 ----
+# ---- 6: restore Agent Window feature ----
 def f6():
     close_cursor()
     print("\n>>> 恢复 Agent Window 功能")
@@ -169,21 +178,19 @@ def f6():
     if os.path.exists(bak):
         shutil.copy2(bak,MAIN_JS); print("main.js 已恢复原版")
     else:
-        # reverse patches manually
         t=open(MAIN_JS,encoding="utf-8").read()
         if KILL_MARKER in t: t=t.replace(KILL_MARKER,KILL_ORIG,1)
         if OPEN_OFF in t: t=t.replace(OPEN_OFF,OPEN_FULL,1)
         open(MAIN_JS,"w",encoding="utf-8").write(t)
         print("已还原补丁")
-    try:
-        d=json.load(open(SETTINGS,encoding="utf-8"))
+    try: d=json.load(open(SETTINGS,encoding="utf-8"))
     except Exception: d={}
     d.pop("workbench.agentsWindowButton.enabled",None)
     json.dump(d,open(SETTINGS,"w",encoding="utf-8"),ensure_ascii=False,indent=2)
     print("标题栏按钮恢复默认")
     pause()
 
-# ---- 7: 检查当前状态 ----
+# ---- 7: status ----
 def f7():
     show_status()
 
@@ -219,7 +226,6 @@ def main():
         except KeyboardInterrupt:
             print("已取消")
         except Exception as e:
-            print("ERROR:",e)
-            pause()
+            print("ERROR:",e); pause()
 if __name__=="__main__":
     main()
