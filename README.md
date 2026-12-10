@@ -1,41 +1,39 @@
-# Grok Build IDE 一键中文化工具（zh-hans）
+# Grok Build IDE 中文套件（zh suite）
 
-一键把 **Grok Build IDE（Cursor 内核）3.33.x** 界面完整汉化：不仅覆盖 VS Code 内核语言包，还处理 Cursor 私有玻璃（glass/desktop）硬编码 UI 与设置页标题，并同步更新完整性校验，避免“安装疑似已损坏”警告。
+一套面向 **Grok Build IDE（Cursor 内核）3.33.x** 的本地中文化与界面定制工具。核心交付是一个**不会自动退出的终端菜单**：执行完任何功能后回到菜单，直到你明确选择 `q` 退出。
 
-> 与语言包仓库 [`wuwuzhazha/grok-build-ide-zh-hans`](https://github.com/wuwuzhazha/grok-build-ide-zh-hans) 独立：那边提供基础语言包与 Open VSX 扩展；本仓库负责 IDE 特有文案的落地补丁。
+> 与 [`wuwuzhazha/grok-build-ide-zh-hans`](https://github.com/wuwuzhazha/grok-build-ide-zh-hans) 独立：那边是 fork 的微软语言包与 Open VSX 扩展；本仓库负责落地补丁、界面行为与回滚。
 
-## 覆盖内容
-- `agent=智能体`、`Subagent=子智能体`、`Cloud agents=云端智能体`、`chat=对话`、`repository=仓库`、`tab=标签页`、`workspace=工作区`、`worker=工作进程`、`credits=额度`、`badge=徽章`
-- Cursor 专名保留英文（Cursor/Cursor Automation/Cursor Tab 不再误译为“光标”）；仅编辑器光标译“光标”；网络代理语境保留“代理”
-- 机翻错译修复：客服人员→智能体、水合→填充、药丸→胶囊、锁屏提醒→计数徽章、分叉→派生、选项卡→标签页
-- 设置页标题：`Grok Build Settings` → `Grok Build 设置`
-
-## 使用方法
+## 一键启动
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+python grok-zh-tui.py
 ```
-可选参数：
-- `-GrokBuildApp "D:\Grok Build\resources\app"`  指定安装目录（默认如上）
-- `-NoRestart`  不自动重启 Cursor
-- `-DryRun`     只演练不写文件
+或双击 `grok-zh-tui.cmd` / `grok-zh-tui.bat`。
 
-卸载回滚：
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File uninstall.ps1
-```
-回滚通过备份恢复：`* .bak-grokzh / *.orig-grokzh / product.json.bak-grokzh / languagepacks.json.bak-grokzh`。
+## 菜单功能
+| 键 | 功能 |
+|---|---|
+| 1 | 汉化设置界面（不经 molten） |
+| 2 | 汉化 Agent/Window 界面（不经 molten 自带中文） |
+| 3 | 汉化 IDE/glass 全部硬编码界面 |
+| 4 | 合并/写入语言包（Cursor 专有词条） |
+| 5 | 去除 molten（启动不再进 molten，改走内置界面） |
+| 6 | 恢复 molten（还原 main.js） |
+| 7 | 切换标题栏 Agents Window 按钮显隐 |
+| 8 | 一键回退（恢复原版，清理缓存） |
+| 9 | 重启 Cursor |
+| s | 查看当前状态 |
+| q | 退出 |
+
+## 说明
+- “不经 molten”：Agent/Window 中文全部来自对 `workbench.desktop.main.js` / `workbench.glass.main.js` 的受控硬编码替换，不使用 `molten/dist/renderer/assets/zh-CN.gen-*.js`。molten 的 agent 后端与 BYOK 链路不同；去除 molten 后 Agent 走经典本地 agent loop，BYOK 模型可正常使用。
+- “去除 molten”（菜单 5）通过 `main.js` 把 Agents Window 模式固定为内置界面。molten 不再启动。`main.js` 不参与完整性校验，不触发“安装损坏”警告；但升级 Grok Build 后要重新执行。
+- 完整性校验：补丁会用 VS Code 运行时格式更新 `product.json` 的 `checksums`（SHA256 base64、去掉末尾 `=` 填充），不弹“安装疑似已损坏”。
+- 当前限制：把“启动即经典 IDE 空窗”作为严格意义的“彻底删除 Agents Window”仍在实验；现状是 molten 关闭后默认进入内置 glass 界面（Agent UX 可被按钮关闭）。需要更彻底的去除欢迎随时提 issue。
 
 ## 前置要求
 - Windows + Grok Build 3.33.x（已在 3.33.23 验证）
-- `python` 3.8+ 与 `node`（用于补丁后语法校验）在 PATH
+- `python` 3.8+ 与 `node` 在 PATH
 
-## 原理
-1. 读取安装目录 `out/nls.keys.json` + `nls.messages.json`，把 `src/translated6.json` + `src/pack-todo2.json` 的译文按版本对齐合并进系统 zh-hans 语言包，刷新 `languagepacks.json` 哈希并清空 NLS 缓存。
-2. 用 `src/glass-merged4.json` 对 `workbench.desktop.main.js` / `workbench.glass.main.js` 做受控字符串替换（仅命中完整字面量，不碰代码标识符），并把 `${vi(xi)} Settings` 改为 `${vi(xi)} 设置`。
-3. 按 VS Code 运行时格式更新 `product.json` 的 `checksums`（SHA256 base64、去掉末尾 `=` 填充），保持完整性校验通过。
-
-## 许可与版权
-- 脚本与数据文件以 MIT License 发布。
-- 微软 zh-hans 语言包内容遵循其上游 MIT License（Copyright (c) Microsoft Corporation）。
-- 本工具只在本机修改你自己的安装，不包含 Grok Build 的任何二进制；`src/` 中的翻译映射含对应用内英文 UI 文案的引用（用于定位替换），仅供本地化用途。
-- Grok Build 升级后请重跑 `install.ps1`（译键按安装版本的 nls 数据对齐，字符串映射本身不依赖版本号）。
+## 许可
+MIT。微软 zh-hans 语言包内容遵循上游 MIT License（Copyright (c) Microsoft Corporation）。本仓库的翻译映射仅供本地化用途。
