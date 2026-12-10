@@ -14,8 +14,8 @@ python grok-zh-tui.py
 | 键 | 功能 |
 |---|---|
 | 1 | 汉化设置界面（不经 molten） |
-| 2 | 汉化 Agent/Window 界面（不经 molten 自带中文） |
-| 3 | 汉化 IDE/glass 全部硬编码界面 |
+| 2 | 汉化 Agent Window 界面（不经 molten 自带中文） |
+| 3 | 汉化 IDE Window 全部硬编码界面 |
 | 4 | 合并/写入语言包（Cursor 专有词条） |
 | 5 | 去除 molten（启动不再进 molten，改走内置界面） |
 | 6 | 恢复 molten（还原 main.js） |
@@ -26,7 +26,7 @@ python grok-zh-tui.py
 | q | 退出 |
 
 ## 说明
-- “不经 molten”：Agent/Window 中文全部来自对 `workbench.desktop.main.js` / `workbench.glass.main.js` 的受控硬编码替换，不使用 `molten/dist/renderer/assets/zh-CN.gen-*.js`。molten 的 agent 后端与 BYOK 链路不同；去除 molten 后 Agent 走经典本地 agent loop，BYOK 模型可正常使用。
+- “不经 molten”：Agent Window 中文全部来自对 `workbench.desktop.main.js` / `workbench.glass.main.js` 的受控硬编码替换，不使用 `molten/dist/renderer/assets/zh-CN.gen-*.js`。molten 的 agent 后端与 BYOK 链路不同；去除 molten 后 Agent 走经典本地 agent loop，BYOK 模型可正常使用。
 - “去除 molten”（菜单 5）通过 `main.js` 把 Agents Window 模式固定为内置界面。molten 不再启动。`main.js` 不参与完整性校验，不触发“安装损坏”警告；但升级 Grok Build 后要重新执行。
 - 完整性校验：补丁会用 VS Code 运行时格式更新 `product.json` 的 `checksums`（SHA256 base64、去掉末尾 `=` 填充），不弹“安装疑似已损坏”。
 - 当前限制：把“启动即经典 IDE 空窗”作为严格意义的“彻底删除 Agents Window”仍在实验；现状是 molten 关闭后默认进入内置 glass 界面（Agent UX 可被按钮关闭）。需要更彻底的去除欢迎随时提 issue。

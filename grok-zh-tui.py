@@ -49,7 +49,7 @@ def apply_pack():
     pause()
 
 def apply_glass():
-    print("\n>>> 汉化 IDE/glass 硬编码界面（设置页、侧栏等，不经 molten）")
+    print("\n>>> 汉化 IDE Window 硬编码界面（设置页、侧栏等，不经 molten）")
     if sh([sys.executable,os.path.join(ROOT,"scripts","apply_glass.py"),SRC,"--apply"])==0:
         print("glass/desktop 补丁完成，完整性校验已同步")
     pause()
@@ -59,7 +59,7 @@ def localize_settings_ui():
     apply_glass()
 
 def localize_agent_window():
-    print("\n>>> 汉化 Agent/Window 界面（molten 不走 molten 自带中文：本项作用于内置 glass/agent 界面）")
+    print("\n>>> 汉化 Agent Window 界面（molten 不走 molten 自带中文：本项作用于内置 glass/agent 界面）")
     apply_glass()
 
 def toggle_agents_button():
@@ -142,8 +142,8 @@ def restart_cursor():
 
 MENU=[
  ("1","汉化设置界面（不经 molten）",localize_settings_ui),
- ("2","汉化 Agent/Window 界面（不经 molten）",localize_agent_window),
- ("3","汉化 IDE/glass 全部硬编码界面",apply_glass),
+ ("2","汉化 Agent Window 界面（不经 molten）",localize_agent_window),
+ ("3","汉化 IDE Window 全部硬编码界面",apply_glass),
  ("4","合并/写入语言包（Cursor 专有词条）",apply_pack),
  ("5","去除 molten（启动不再进 molten，改走内置界面）",kill_main_patch),
  ("6","恢复 molten（还原 main.js）",restore_main_patch),
