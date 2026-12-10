@@ -11,19 +11,20 @@ python grok-zh-tui.py
 或双击 `grok-zh-tui.cmd` / `grok-zh-tui.bat`。
 
 ## 菜单功能
+### 功能一览
 | 键 | 功能 |
 |---|---|
-| 1 | 汉化设置界面（不经 molten） |
-| 2 | 汉化 Agent Window 界面（不经 molten 自带中文） |
-| 3 | 汉化 IDE Window 全部硬编码界面 |
-| 4 | 合并/写入语言包（Cursor 专有词条） |
-| 5 | 去除 molten（启动不再进 molten，改走内置界面） |
-| 6 | 恢复 molten（还原 main.js） |
-| 7 | 切换标题栏 Agents Window 按钮显隐 |
-| 8 | 一键回退（恢复原版，清理缓存） |
-| 9 | 重启 Cursor |
-| s | 查看当前状态 |
-| q | 退出 |
+| 1 | 汉化 IDE Window（安装语言包 + 执行 IDE 界面汉化脚本） |
+| 2 | 取消 IDE Window 汉化 |
+| 3 | 汉化 Agent Window（不经 molten） |
+| 4 | 取消 Agent Window 汉化 |
+| 5 | 关闭 Agent Window 功能 |
+| 6 | 恢复 Agent Window 功能 |
+| 7 | 检查当前状态 |
+| 8 | 退出 |
+
+菜单 1 对应的语言包即 Open VSX `wuwuzhazha.vscode-language-pack-zh-hans@1.148.1`（源自 `grok-build-ide-zh-hans`，MIT/EPL-ui-1.0），安装后由脚本合并 Grok 专有词条并执行 IDE 界面汉化；同理菜单 2 一并去除。
+菜单 3/4 通过内置玻璃界面硬编码补丁实现，未使用 molten 自带 zh bundle，去 molten 后 Agent 走经典本地回路，BYOK 可用。菜单 5 组合禁用 molten 托管、内置 Agents Window 自动打开与标题栏按钮；菜单 6 一键还原。
 
 ## 说明
 - “不经 molten”：Agent Window 中文全部来自对 `workbench.desktop.main.js` / `workbench.glass.main.js` 的受控硬编码替换，不使用 `molten/dist/renderer/assets/zh-CN.gen-*.js`。molten 的 agent 后端与 BYOK 链路不同；去除 molten 后 Agent 走经典本地 agent loop，BYOK 模型可正常使用。
@@ -37,3 +38,4 @@ python grok-zh-tui.py
 
 ## 许可
 MIT。微软 zh-hans 语言包内容遵循上游 MIT License（Copyright (c) Microsoft Corporation）。本仓库的翻译映射仅供本地化用途。
+
